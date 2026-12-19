@@ -7,6 +7,7 @@ Cell.defaults.appearance = {
     ["accentColor"] = {"class_color", {1, 0.26667, 0.4}}, -- FF4466
     ["optionsFontSizeOffset"] = 0,
     ["useGameFont"] = true,
+    ["globalFont"] = false, -- font name, or false to use each text's own font
     ["texture"] = "Cell ".._G.DEFAULT,
     ["barColor"] = {"class_color", {0.2, 0.2, 0.2}},
     ["fullColor"] = {false, {0.2, 0.2, 0.2}},

@@ -1573,7 +1573,19 @@ function F.GetBarTextureByName(name)
     return "Interface\\AddOns\\Cell\\Media\\statusbar.tga"
 end
 
+-- Appearance > Global Font: when set, replaces the font face of every Cell text
+-- (and of addons that resolve fonts through F.GetFont, such as Cell_UnitFrames).
+-- Size, outline and shadow still come from each text's own settings.
+-- Ignored if the chosen font is no longer registered with LibSharedMedia.
+function F.GetGlobalFont()
+    local globalFont = CellDB and CellDB["appearance"] and CellDB["appearance"]["globalFont"]
+    if type(globalFont) == "string" and (globalFont == "Cell ".._G.DEFAULT or LSM:IsValid("font", globalFont)) then
+        return globalFont
+    end
+end
+
 function F.GetFont(font)
+    font = F.GetGlobalFont() or font
     if font and LSM:IsValid("font", font) then
         return LSM:Fetch("font", font)
     elseif type(font) == "string" and strfind(strlower(font), ".ttf$") then

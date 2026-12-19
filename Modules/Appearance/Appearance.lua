@@ -16,9 +16,18 @@ appearanceTab:Hide()
 -- cell
 -------------------------------------------------
 local scaleSlider, strataDropdown, accentColorDropdown, accentColorPicker, optionsFontSizeOffset, useGameFontCB
+local globalFontDropdown, globalFontDefault
+
+-- Applies the global font to Cell's frames and notifies plugins (Cell_UnitFrames
+-- refreshes its widgets on UpdateAppearance "font").
+local function SetGlobalFont(name)
+    CellDB["appearance"]["globalFont"] = name
+    Cell.Fire("UpdateIndicators", Cell.vars.currentLayout)
+    Cell.Fire("UpdateAppearance", "font")
+end
 
 local function CreateCellPane()
-    local cellPane = Cell.CreateTitledPane(appearanceTab, "Cell", 422, 140)
+    local cellPane = Cell.CreateTitledPane(appearanceTab, "Cell", 422, 190)
     cellPane:SetPoint("TOPLEFT", appearanceTab, "TOPLEFT", 5, -5)
 
     -- global scale
@@ -159,6 +168,33 @@ local function CreateCellPane()
     if Cell.isAsian then
         useGameFontCB:Hide()
     end
+
+    -- global font: one font face for every text on Cell and Cell_UnitFrames frames
+    globalFontDropdown = Cell.CreateDropdown(cellPane, 141, "font")
+    globalFontDropdown:SetPoint("TOPLEFT", strataDropdown, 0, -74)
+
+    local items, _, _, defaultFont = F.GetFontItems()
+    globalFontDefault = defaultFont
+    for _, item in pairs(items) do
+        local name = item["text"]
+        item["onClick"] = function() SetGlobalFont(name) end
+    end
+    -- "None" keeps each text's own font; the dropdown needs a font to preview it with
+    tinsert(items, 1, {
+        ["text"] = L["None"],
+        ["font"] = defaultFont,
+        ["onClick"] = function() SetGlobalFont(false) end,
+    })
+    globalFontDropdown:SetItems(items)
+    F.ApplyCombatProtectionToWidget(globalFontDropdown) -- triggers a full frame refresh
+    Cell.SetTooltips(globalFontDropdown, "ANCHOR_TOPLEFT", 0, 2, L["Font (All Frames)"],
+        L["Overrides the font of every text on Cell and Cell - Unit Frames frames."],
+        L["Size and outline still come from each text's own settings."],
+        L["Choose None to go back to each text's own font."])
+
+    local globalFontText = cellPane:CreateFontString(nil, "OVERLAY", "CELL_FONT_WIDGET")
+    globalFontText:SetPoint("BOTTOMLEFT", globalFontDropdown, "TOPLEFT", 0, 1)
+    globalFontText:SetText(L["Font (All Frames)"])
 end
 
 -------------------------------------------------
@@ -215,7 +251,7 @@ local previewIconsFont = {
 
 local function CreatePreviewIcons()
     previewIconsBG = Cell.CreateFrame("CellAppearancePreviewIconsBG", appearanceTab)
-    previewIconsBG:SetPoint("TOPLEFT", appearanceTab, "TOPRIGHT", 5, -160)
+    previewIconsBG:SetPoint("TOPLEFT", appearanceTab, "TOPRIGHT", 5, -210)
     P.Size(previewIconsBG, 95, 45)
     Cell.StylizeFrame(previewIconsBG, {0.1, 0.1, 0.1, 0.77}, {0, 0, 0, 0})
     previewIconsBG:Show()
@@ -924,7 +960,7 @@ end
 
 local function CreateUnitButtonStylePane()
     local unitButtonPane = Cell.CreateTitledPane(appearanceTab, L["Unit Button Style"], 422, 410)
-    unitButtonPane:SetPoint("TOPLEFT", appearanceTab, "TOPLEFT", 5, -160)
+    unitButtonPane:SetPoint("TOPLEFT", appearanceTab, "TOPLEFT", 5, -210)
 
     -- texture
     textureDropdown = Cell.CreateDropdown(unitButtonPane, 160, "texture")
@@ -1558,7 +1594,7 @@ local curseCP, diseaseCP, magicCP, poisonCP, bleedCP
 
 local function CreateDebuffTypeColorPane()
     local dtcPane = Cell.CreateTitledPane(appearanceTab, L["Debuff Type Color"], 422, 60)
-    dtcPane:SetPoint("TOPLEFT", appearanceTab, "TOPLEFT", 5, -595)
+    dtcPane:SetPoint("TOPLEFT", appearanceTab, "TOPLEFT", 5, -645)
 
     -- curse
     curseCP = Cell.CreateColorPicker(dtcPane, "|TInterface\\AddOns\\Cell\\Media\\Debuffs\\Curse:0|t"..L["Curse"], false, nil, function(r, g, b)
@@ -1705,6 +1741,12 @@ LoadData = function()
     accentColorPicker:SetEnabled(CellDB["appearance"]["accentColor"][1] == "custom")
     optionsFontSizeOffset:SetValue(CellDB["appearance"]["optionsFontSizeOffset"])
     useGameFontCB:SetChecked(CellDB["appearance"]["useGameFont"])
+    local globalFont = F.GetGlobalFont()
+    if globalFont then
+        globalFontDropdown:SetSelected(globalFont, F.GetFont(globalFont))
+    else
+        globalFontDropdown:SetSelected(L["None"], globalFontDefault)
+    end
 
     LoadButtonStyle()
     LoadDebuffTypeColor()
